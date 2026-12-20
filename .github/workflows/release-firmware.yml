@@ -1,0 +1,70 @@
+name: Release Firmware
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build-and-release:
+    name: Build and Release ESP32-S3 Firmware
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup ESP Rust toolchain
+        uses: esp-rs/xtensa-toolchain@v1.6
+        with:
+          default: true
+          buildtargets: esp32
+          ldproxy: true
+
+      - name: Enable caching
+        uses: Swatinem/rust-cache@v2
+
+      - name: Install espflash
+        run: cargo install espflash --locked
+
+      - name: Build release firmware
+        run: cargo build --release
+
+      - name: Create merged 4 MB firmware image
+        shell: bash
+        run: |
+          elf="target/xtensa-esp32s3-espidf/release/clock-control"
+          bootloader="$(find target/xtensa-esp32s3-espidf/release -name bootloader.bin -print -quit)"
+          partition_table="$(find target/xtensa-esp32s3-espidf/release -name partition-table.bin -print -quit)"
+          test -f "$elf"
+          test -f "$bootloader"
+          test -f "$partition_table"
+          espflash save-image \
+            --merge \
+            --chip esp32s3 \
+            --flash-size 4mb \
+            --flash-mode qio \
+            --flash-freq 80mhz \
+            --bootloader "$bootloader" \
+            --partition-table "$partition_table" \
+            "$elf" \
+            ClockControl.bin
+
+      - name: Upload firmware artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ClockControl-firmware
+          path: ClockControl.bin
+          if-no-files-found: error
+
+      - name: Create GitHub release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: ClockControl.bin
