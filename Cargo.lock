@@ -210,7 +210,7 @@ dependencies = [
 
 [[package]]
 name = "clock-control"
-version = "0.1.1"
+version = "0.1.4"
 dependencies = [
  "anyhow",
  "embedded-svc",

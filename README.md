@@ -68,3 +68,10 @@ The merged image is named `clock-control.bin`.
 3. Open [ESP Launchpad](https://espressif.github.io/esp-launchpad/).
 4. Choose DIY, select the ESP32-S3, and load `ClockControl.bin` at address `0x0`.
 5. Flash the board and connect the UART port for serial diagnostics.
+
+## Quick setup for the DS32311 module
+If running without a battery: Snip diode D1 (or resistor 201) and bridge the battery holder's + terminal to GND.
+
+If running with a CR2032: Snip diode D1 (or resistor 201) and insert a standard CR2032.
+
+Optional power/heat tip: The ZS-042 also has a bright red power LED (ON) fed by a 1kΩ resistor that draws ~2–3 mA and slightly warms the board next to the temperature-compensated crystal. Snipping that LED or its resistor reduces heat near the crystal and improves timing accuracy slightly further.
