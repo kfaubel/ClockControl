@@ -1,6 +1,6 @@
 [package]
 name = "clock-control"
-version = "0.1.5"
+version = "0.1.6"
 authors = ["Ken Faubel <ken@faubel.org>"]
 edition = "2021"
 resolver = "2"
@@ -9,6 +9,9 @@ rust-version = "1.82"
 [[bin]]
 name = "clock-control"
 harness = false # do not use the built-in cargo test harness -> resolve rust-analyzer errors
+
+[[package.metadata.esp-idf-sys.extra_components]]
+remote_component = { name = "espressif/mdns", version = "1.8.2" }
 
 [profile.release]
 opt-level = "s"

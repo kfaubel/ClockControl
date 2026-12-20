@@ -1,39 +1,49 @@
 # ClockControl Development Guide
 
-## Project focus
+This guide is for contributors working on the source. Hardware pinout,
+behavior, and end-user setup are documented in [README.md](README.md).
 
-- target: ESP32-S3 (`xtensa-esp32s3-espidf`)
-- network: open Wi-Fi access point
-- HTTP: port 80
-- time source: DS3231 at I2C address 0x68
-- fallback: ESP32 elapsed-minute simulation
-- pulse output: GPIO5, active-high
-- I2C: SDA GPIO8, SCL GPIO9
-- logging: USB-UART serial
+## Build and check
+
+From the repository root:
+
+```powershell
+cargo fetch
+cargo check
+cargo build
+```
+
+For ESP32-S3 firmware and serial monitoring:
+
+```powershell
+cargo run
+```
+
+Use the UART or USB-JTAG port reported by `espflash list-ports`.
 
 ## Architecture
 
-- `src/main.rs` owns Wi-Fi setup, the HTTP server, DS3231 polling, timing,
-  web controls, and the relay/LED scheduler.
-- The relay pulse queue ensures overlapping requests produce non-overlapping
-  1000 ms output intervals.
-- The Wi-Fi access point uses DHCP address `192.168.4.1`.
+- `src/main.rs` owns Wi-Fi setup, NVS settings, the HTTP server, DS3231 polling,
+  pulse scheduling, the GPIO5 relay/LED output, and the GPIO4 manual input.
+- `build.rs` invokes the ESP-IDF build environment.
+- `.cargo/config.toml` selects the ESP32-S3 target and ESP-IDF settings.
+- `sdkconfig.defaults` supplies ESP-IDF defaults.
 
-## Verification gates
+## Before submitting a change
 
-1. `cargo check`
-2. Flash through the UART/JTAG USB connector.
-3. Confirm the `ClockControl_xx` access point appears.
-4. Connect to it and open `http://192.168.4.1/`.
-5. Verify `/api/status` reports the active clock source.
-6. Verify GPIO5 toggles on each DS3231 minute boundary.
-7. Disconnect the DS3231 and confirm pulses stop after reboot-required detection.
-8. Verify skip, extra-pulse, advance, pause, resume, and clear behavior.
+1. Run `cargo check`.
+2. Run `cargo build`.
+3. Confirm no new compiler warnings or diagnostics are introduced.
+4. Flash and verify the affected behavior using the hardware gates in README.md.
+5. Review `git diff` and commit only intentional source or documentation changes.
 
 ## Coding practices
 
-- Keep pulse scheduling separate from HTTP request handling.
-- Never block indefinitely in a handler or relay loop.
-- Stop all pulses when a connected DS3231 becomes invalid.
+- Keep pulse scheduling separate from HTTP and Wi-Fi request handling.
+- Never block indefinitely in an HTTP handler or scheduling loop.
 - Keep GPIO5 hardware-independent: it may drive an LED or relay module.
-- Keep timed mode state in memory; reboot restores regular operation.
+- Keep GPIO4 normally open, active-low behavior debounced.
+- Stop all pulses when a connected DS3231 becomes invalid.
+- Preserve minimum pulse spacing using the configured extra-pulse interval.
+- Store durable settings in NVS; keep current pulse and timed-mode state in memory.
+- Return clear HTTP and USB-log feedback for configuration and hardware failures.
