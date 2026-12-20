@@ -1,6 +1,6 @@
 [package]
 name = "clock-control"
-version = "0.1.0"
+version = "0.1.1"
 authors = ["Ken Faubel <ken@faubel.org>"]
 edition = "2021"
 resolver = "2"
@@ -18,7 +18,7 @@ debug = true    # Symbols are nice, and they don't increase the size on Flash
 opt-level = "z"
 [dependencies]
 log = "0.4"
-esp-idf-svc = { version = "0.53", features = ["binstart"] }
+esp-idf-svc = { version = "0.54", features = ["binstart"] }
 anyhow = "1.0"
 embedded-svc = "0.29"
 
